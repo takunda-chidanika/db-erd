@@ -297,8 +297,8 @@
     "vscode:prepublish": "node esbuild.mjs --production"
   },
   "dependencies": {
-    "dotenv": "^16.4.5",
-    "elkjs": "^0.9.3",
+    "dotenv": "^18.0.10",
+    "elkjs": "^0.12.2",
     "mysql2": "^3.11.0"
   },
   "devDependencies": {
