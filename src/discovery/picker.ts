@@ -13,7 +13,7 @@ export interface Selection {
   origin: string;
 }
 
-interface ManualConnection {
+export interface ManualConnection {
   id: string;
   host: string;
   port: number;
@@ -31,7 +31,7 @@ function timeoutMs(): number {
   return vscode.workspace.getConfiguration('dbErd').get<number>('connectTimeoutMs', 5000);
 }
 
-function fromCandidate(c: ConnectionCandidate): Selection {
+export function fromCandidate(c: ConnectionCandidate): Selection {
   return {
     id: c.id,
     target: { engine: c.engine, host: c.host, port: c.port, user: c.user, password: c.password, database: c.database },
@@ -74,10 +74,36 @@ export class ConnectionPicker {
     await this.ctx.globalState.update(MANUAL_KEY, []);
   }
 
+  manualConnections(): ManualConnection[] {
+    return this.ctx.globalState.get<ManualConnection[]>(MANUAL_KEY, []);
+  }
+
+  async resolveManual(m: ManualConnection): Promise<Selection | undefined> {
+    const password = (await this.ctx.secrets.get(secretKey(m.id))) ?? '';
+    const base = { engine: 'mysql' as const, host: m.host, port: m.port, user: m.user, password };
+    if (!m.database) return this.browse(base, 'manual connection');
+    return { id: m.id, target: { ...base, database: m.database }, label: m.database, origin: 'manual connection' };
+  }
+
+  async removeManual(id: string) {
+    await this.ctx.globalState.update(MANUAL_KEY, this.manualConnections().filter((m) => m.id !== id));
+    await this.ctx.secrets.delete(secretKey(id));
+  }
+
+  /** "Browse all databases on a server" for the given .env candidates (asks which server if several). */
+  async browseServers(candidates: ConnectionCandidate[]): Promise<Selection | undefined> {
+    const servers = uniqueServers(candidates.filter((c) => c.supported));
+    if (!servers.length) {
+      void vscode.window.showInformationMessage('DB ERD: No server credentials found in .env files - use Add Connection instead.');
+      return undefined;
+    }
+    return this.pickServerThenBrowse(servers);
+  }
+
   /** Shows the picker. Resolves undefined when the user cancels. */
   async pick(scan: ScanResult, title = 'DB ERD: Pick a database to visualise'): Promise<Selection | undefined> {
     const last = this.ctx.workspaceState.get<string>(LAST_KEY);
-    const manual = this.ctx.globalState.get<ManualConnection[]>(MANUAL_KEY, []);
+    const manual = this.manualConnections();
     const items: Item[] = [];
 
     const recent = scan.candidates.find((c) => c.id === last);
@@ -101,12 +127,7 @@ export class ConnectionPicker {
           label: `$(key) ${m.database || '(browse)'}`,
           description: `${m.user}@${m.host}:${m.port}`,
           detail: 'Entered manually - password in VS Code secret storage',
-          run: async () => {
-            const password = (await this.ctx.secrets.get(secretKey(m.id))) ?? '';
-            const base = { engine: 'mysql' as const, host: m.host, port: m.port, user: m.user, password };
-            if (!m.database) return this.browse(base, 'manual connection');
-            return { id: m.id, target: { ...base, database: m.database }, label: m.database, origin: 'manual connection' };
-          },
+          run: () => this.resolveManual(m),
         });
       }
     }
@@ -193,7 +214,7 @@ export class ConnectionPicker {
     };
   }
 
-  private async manualEntry(): Promise<Selection | undefined> {
+  async manualEntry(): Promise<Selection | undefined> {
     const host = await vscode.window.showInputBox({ title: 'DB ERD: Host (1/5)', value: 'localhost', ignoreFocusOut: true });
     if (host === undefined) return undefined;
     const portRaw = await vscode.window.showInputBox({

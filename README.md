@@ -31,9 +31,21 @@ Built for multi-app workspaces where every app has its own `.env` and its own da
 
 ## Usage
 
-- Command Palette: **DB ERD: Visualise Database**
-- Right-click any `.env` file in the Explorer: **Visualise DB from this .env**
-- The status bar item shows the current database. Click it to switch.
+1. Open a project folder that has `.env` files.
+2. Click the **DB ERD** icon in the Activity Bar (left edge). The **Databases** view lists every database found, grouped by app folder:
+   - local databases have a database icon
+   - staging / production have a cloud icon
+   - the open database has an eye icon
+
+   Hover a database to see where its credentials came from.
+3. Click a database to open its diagram.
+
+Other ways in:
+- The **DB ERD** button in the status bar.
+- Command Palette: **DB ERD: Visualise Database**.
+- Right-click any `.env` file in the Explorer: **Visualise DB from this .env**.
+
+The Databases view toolbar has buttons to **Rescan .env files**, **Browse databases on a server** and **Add connection**.
 
 ## Settings
 

@@ -2,7 +2,7 @@
   "name": "db-erd",
   "displayName": "DB ERD",
   "description": "Visualise a project's database as an interactive ER diagram, using the credentials already in its .env files.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "takunda-chidanika",
   "license": "MIT",
   "repository": {
@@ -26,7 +26,9 @@
     "dotenv"
   ],
   "main": "./dist/extension.js",
-  "activationEvents": [],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
   "contributes": {
     "commands": [
       {
@@ -64,6 +66,42 @@
         "command": "dbErd.forgetManualConnections",
         "title": "Forget Manually Entered Connections",
         "category": "DB ERD"
+      },
+      {
+        "command": "dbErd.refreshDatabases",
+        "title": "Rescan .env Files",
+        "category": "DB ERD",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "dbErd.browseServer",
+        "title": "Browse Databases on a Server...",
+        "category": "DB ERD",
+        "icon": "$(server)"
+      },
+      {
+        "command": "dbErd.enterManually",
+        "title": "Add Connection...",
+        "category": "DB ERD",
+        "icon": "$(add)"
+      },
+      {
+        "command": "dbErd.openDatabase",
+        "title": "Open Diagram",
+        "category": "DB ERD",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "dbErd.openManual",
+        "title": "Open Diagram",
+        "category": "DB ERD",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "dbErd.removeManual",
+        "title": "Remove Saved Connection",
+        "category": "DB ERD",
+        "icon": "$(trash)"
       }
     ],
     "menus": {
@@ -90,6 +128,52 @@
         {
           "command": "dbErd.exportPng",
           "when": "dbErd.panelOpen"
+        },
+        {
+          "command": "dbErd.openDatabase",
+          "when": "false"
+        },
+        {
+          "command": "dbErd.openManual",
+          "when": "false"
+        },
+        {
+          "command": "dbErd.removeManual",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "dbErd.refreshDatabases",
+          "when": "view == dbErd.databases",
+          "group": "navigation@1"
+        },
+        {
+          "command": "dbErd.browseServer",
+          "when": "view == dbErd.databases",
+          "group": "navigation@2"
+        },
+        {
+          "command": "dbErd.enterManually",
+          "when": "view == dbErd.databases",
+          "group": "navigation@3"
+        },
+        {
+          "command": "dbErd.forgetManualConnections",
+          "when": "view == dbErd.databases",
+          "group": "9_manage"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "dbErd.openDatabase",
+          "when": "view == dbErd.databases && viewItem == database",
+          "group": "inline"
+        },
+        {
+          "command": "dbErd.removeManual",
+          "when": "view == dbErd.databases && viewItem == manual",
+          "group": "inline"
         }
       ]
     },
@@ -156,7 +240,43 @@
           "description": "Database connection timeout in milliseconds."
         }
       }
-    }
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "dbErd",
+          "title": "DB ERD",
+          "icon": "media/activity.svg"
+        }
+      ]
+    },
+    "views": {
+      "dbErd": [
+        {
+          "id": "dbErd.databases",
+          "name": "Databases",
+          "icon": "media/activity.svg",
+          "contextualTitle": "DB ERD"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "dbErd.databases",
+        "when": "workbenchState == empty",
+        "contents": "Open a project folder and DB ERD will find the databases in its .env files.\n[Open Folder](command:workbench.action.files.openFolder)"
+      },
+      {
+        "view": "dbErd.databases",
+        "when": "workbenchState != empty && !dbErd.scanned",
+        "contents": "Looking for database credentials in your .env files..."
+      },
+      {
+        "view": "dbErd.databases",
+        "when": "workbenchState != empty && dbErd.scanned",
+        "contents": "No database credentials were found in this workspace's .env files.\nDB ERD reads keys such as DB_HOST, DB_DATABASE or DB_NAME, DB_USERNAME or DB_USER, DB_PASSWORD or DB_PASS, and DATABASE_URL.\n[Add Connection](command:dbErd.enterManually)\n[Rescan .env Files](command:dbErd.refreshDatabases)"
+      }
+    ]
   },
   "scripts": {
     "compile": "node esbuild.mjs",
