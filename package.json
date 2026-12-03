@@ -2,7 +2,7 @@
   "name": "db-erd",
   "displayName": "DB ERD",
   "description": "Visualise a project's database as an interactive ER diagram, using the credentials already in its .env files.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "takunda-chidanika",
   "license": "MIT",
   "repository": {
@@ -238,6 +238,11 @@
           "type": "number",
           "default": 5000,
           "description": "Database connection timeout in milliseconds."
+        },
+        "dbErd.confirmNonLocal": {
+          "type": "boolean",
+          "default": true,
+          "description": "Ask before connecting to a database that is not on this machine or comes from a staging/production .env file (once per database per session)."
         }
       }
     },
@@ -268,12 +273,17 @@
       },
       {
         "view": "dbErd.databases",
-        "when": "workbenchState != empty && !dbErd.scanned",
+        "when": "workbenchState != empty && !isWorkspaceTrusted",
+        "contents": "This workspace is in Restricted Mode, so DB ERD will not read its .env files or connect to the servers they name.\n[Manage Workspace Trust](command:workbench.trust.manage)\nYou can still add a connection yourself.\n[Add Connection](command:dbErd.enterManually)"
+      },
+      {
+        "view": "dbErd.databases",
+        "when": "workbenchState != empty && !dbErd.scanned && isWorkspaceTrusted",
         "contents": "Looking for database credentials in your .env files..."
       },
       {
         "view": "dbErd.databases",
-        "when": "workbenchState != empty && dbErd.scanned",
+        "when": "workbenchState != empty && dbErd.scanned && isWorkspaceTrusted",
         "contents": "No database credentials were found in this workspace's .env files.\nDB ERD reads keys such as DB_HOST, DB_DATABASE or DB_NAME, DB_USERNAME or DB_USER, DB_PASSWORD or DB_PASS, and DATABASE_URL.\n[Add Connection](command:dbErd.enterManually)\n[Rescan .env Files](command:dbErd.refreshDatabases)"
       }
     ]
@@ -298,5 +308,11 @@
     "esbuild": "^0.24.0",
     "typescript": "^5.6.0",
     "vitest": "^2.1.0"
+  },
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "In Restricted Mode DB ERD does not read .env files or connect to the servers they name. Manually added connections still work."
+    }
   }
 }

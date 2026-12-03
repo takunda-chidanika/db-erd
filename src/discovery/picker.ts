@@ -11,6 +11,8 @@ export interface Selection {
   label: string;
   /** Where the credentials came from, for the panel header. */
   origin: string;
+  /** .env environment ('local', 'staging', ...) or 'manual' when the user typed the connection. */
+  environment: string;
 }
 
 export interface ManualConnection {
@@ -37,6 +39,7 @@ export function fromCandidate(c: ConnectionCandidate): Selection {
     target: { engine: c.engine, host: c.host, port: c.port, user: c.user, password: c.password, database: c.database },
     label: c.database,
     origin: c.sources.map((s) => `${s.file} (${s.keys})`).join(', '),
+    environment: c.environment,
   };
 }
 
@@ -82,7 +85,7 @@ export class ConnectionPicker {
     const password = (await this.ctx.secrets.get(secretKey(m.id))) ?? '';
     const base = { engine: 'mysql' as const, host: m.host, port: m.port, user: m.user, password };
     if (!m.database) return this.browse(base, 'manual connection');
-    return { id: m.id, target: { ...base, database: m.database }, label: m.database, origin: 'manual connection' };
+    return { id: m.id, target: { ...base, database: m.database }, label: m.database, origin: 'manual connection', environment: 'manual' };
   }
 
   async removeManual(id: string) {
@@ -149,7 +152,9 @@ export class ConnectionPicker {
 
     const qp = vscode.window.createQuickPick<Item>();
     qp.title = title;
-    qp.placeholder = scan.candidates.length
+    qp.placeholder = scan.restricted
+      ? 'Restricted Mode: .env files are not read until you trust this workspace - you can still add a connection manually'
+      : scan.candidates.length
       ? `${scan.candidates.length} database(s) found in ${scan.filesScanned} .env file(s) - type to filter`
       : `No database credentials found in ${scan.filesScanned} .env file(s) - browse or enter one manually`;
     qp.items = items;
@@ -181,10 +186,10 @@ export class ConnectionPicker {
           )?.s;
     if (!chosen) return undefined;
     const { host, port, user, password, engine } = chosen;
-    return this.browse({ engine, host, port, user, password }, `${chosen.sources[0]?.file ?? '.env'} (server credentials)`);
+    return this.browse({ engine, host, port, user, password }, `${chosen.sources[0]?.file ?? '.env'} (server credentials)`, chosen.environment);
   }
 
-  private async browse(server: Omit<ConnectionTarget, 'database'>, origin: string): Promise<Selection | undefined> {
+  private async browse(server: Omit<ConnectionTarget, 'database'>, origin: string, environment = 'manual'): Promise<Selection | undefined> {
     const driver = driverFor(server.engine, timeoutMs());
     if (!driver) return undefined;
     let databases: string[];
@@ -211,6 +216,7 @@ export class ConnectionPicker {
       target: { ...server, database: db },
       label: db,
       origin,
+      environment,
     };
   }
 
@@ -244,7 +250,7 @@ export class ConnectionPicker {
 
     const base = { engine: 'mysql' as const, host, port, user, password };
     if (!database) return this.browse(base, 'manual connection');
-    return { id, target: { ...base, database }, label: database, origin: 'manual connection' };
+    return { id, target: { ...base, database }, label: database, origin: 'manual connection', environment: 'manual' };
   }
 }
 

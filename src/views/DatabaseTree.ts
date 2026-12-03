@@ -36,6 +36,7 @@ export class DatabaseTree implements vscode.TreeDataProvider<Node>, vscode.Dispo
       watcher,
       vscode.workspace.onDidChangeWorkspaceFolders(later),
       vscode.workspace.onDidChangeConfiguration((e) => e.affectsConfiguration('dbErd') && later()),
+      vscode.workspace.onDidGrantWorkspaceTrust(() => void this.refresh()),
     );
   }
 
@@ -62,6 +63,10 @@ export class DatabaseTree implements vscode.TreeDataProvider<Node>, vscode.Dispo
         });
     }
     return this.scanning;
+  }
+
+  find(id: string): ConnectionCandidate | undefined {
+    return this.scan.candidates.find((c) => c.id === id);
   }
 
   /** Marks the database shown in the diagram panel. */
@@ -121,7 +126,8 @@ export class DatabaseTree implements vscode.TreeDataProvider<Node>, vscode.Dispo
     item.tooltip = md;
     item.contextValue = c.supported ? 'database' : 'unsupported';
     item.id = `db:${folder}:${c.id}`;
-    if (c.supported) item.command = { command: 'dbErd.openDatabase', title: 'Open Diagram', arguments: [c] };
+    // Only the id crosses to the UI process; the password stays in the extension host.
+    if (c.supported) item.command = { command: 'dbErd.openDatabase', title: 'Open Diagram', arguments: [c.id] };
     return item;
   }
 

@@ -1,3 +1,4 @@
+import { randomBytes } from 'crypto';
 import * as vscode from 'vscode';
 import type { HostMessage, ViewSettings, WebviewMessage } from '../../shared/schema';
 import { driverFor } from '../db/driver';
@@ -43,7 +44,7 @@ export class ErdPanel {
     });
     this.panel.iconPath = vscode.Uri.joinPath(media, 'icon.svg');
     this.panel.webview.html = this.html(dist, media);
-    this.panel.webview.onDidReceiveMessage((m: WebviewMessage) => this.onMessage(m), undefined, ctx.subscriptions);
+    this.panel.webview.onDidReceiveMessage((m: unknown) => this.onMessage(m), undefined, ctx.subscriptions);
     this.panel.onDidDispose(() => {
       ErdPanel.current = undefined;
       void vscode.commands.executeCommand('setContext', 'dbErd.panelOpen', false);
@@ -100,7 +101,9 @@ export class ErdPanel {
     }
   }
 
-  private async onMessage(m: WebviewMessage) {
+  private async onMessage(raw: unknown) {
+    const m = validMessage(raw);
+    if (!m) return;
     switch (m.type) {
       case 'ready':
         this.ready = true;
@@ -133,7 +136,7 @@ export class ErdPanel {
       title: `Export ER diagram as ${format.toUpperCase()}`,
     });
     if (!uri) return;
-    const bytes = format === 'svg' ? Buffer.from(data, 'utf8') : Buffer.from(data.replace(/^data:image\/png;base64,/, ''), 'base64');
+    const bytes = format === 'svg' ? Buffer.from(data, 'utf8') : Buffer.from(data.slice(PNG_PREFIX.length), 'base64');
     await vscode.workspace.fs.writeFile(uri, bytes);
     const open = await vscode.window.showInformationMessage(`DB ERD: Saved ${vscode.workspace.asRelativePath(uri)}`, 'Open');
     if (open) void vscode.commands.executeCommand('vscode.open', uri);
@@ -141,7 +144,7 @@ export class ErdPanel {
 
   private html(dist: vscode.Uri, media: vscode.Uri): string {
     const w = this.panel.webview;
-    const nonce = [...Array(32)].map(() => Math.floor(Math.random() * 36).toString(36)).join('');
+    const nonce = randomBytes(24).toString('base64url');
     const script = w.asWebviewUri(vscode.Uri.joinPath(dist, 'webview.js'));
     const css = w.asWebviewUri(vscode.Uri.joinPath(media, 'webview.css'));
     return `<!DOCTYPE html>
@@ -158,5 +161,34 @@ export class ErdPanel {
 <script nonce="${nonce}" src="${script}"></script>
 </body>
 </html>`;
+  }
+}
+
+const MAX_EXPORT_CHARS = 200 * 1024 * 1024;
+const MAX_NOTIFY_CHARS = 500;
+const PNG_PREFIX = 'data:image/png;base64,';
+
+/** The webview is treated as untrusted input: only well-formed, size-limited messages get through. */
+function validMessage(raw: unknown): WebviewMessage | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const m = raw as Record<string, unknown>;
+  switch (m.type) {
+    case 'ready':
+    case 'refresh':
+    case 'switch':
+      return { type: m.type };
+    case 'notify':
+      if (typeof m.message !== 'string' || !['info', 'warn', 'error'].includes(m.level as string)) return undefined;
+      return { type: 'notify', level: m.level as 'info' | 'warn' | 'error', message: m.message.slice(0, MAX_NOTIFY_CHARS) };
+    case 'saveFile': {
+      if (typeof m.data !== 'string' || m.data.length > MAX_EXPORT_CHARS) return undefined;
+      if (m.format === 'svg' && m.data.startsWith('<?xml')) return { type: 'saveFile', format: 'svg', data: m.data };
+      if (m.format === 'png' && m.data.startsWith(PNG_PREFIX) && /^[A-Za-z0-9+/=]*$/.test(m.data.slice(PNG_PREFIX.length, PNG_PREFIX.length + 64))) {
+        return { type: 'saveFile', format: 'png', data: m.data };
+      }
+      return undefined;
+    }
+    default:
+      return undefined;
   }
 }

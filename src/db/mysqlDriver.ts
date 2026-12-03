@@ -2,6 +2,13 @@ import * as mysql from 'mysql2/promise';
 import type { Column, Index, Relation, Schema, Table } from '../../shared/schema';
 import type { ConnectionTarget, SchemaDriver } from './driver';
 
+/** Every statement is a small information_schema read; anything slower is a stuck server. */
+const QUERY_TIMEOUT_MS = 30_000;
+
+function q(conn: mysql.Connection, sql: string, values?: unknown[]) {
+  return conn.query<mysql.RowDataPacket[]>({ sql, values, timeout: QUERY_TIMEOUT_MS });
+}
+
 const SYSTEM_SCHEMAS = new Set(['information_schema', 'mysql', 'performance_schema', 'sys', 'phpmyadmin']);
 
 /** Read-only MySQL / MariaDB introspection: four information_schema SELECTs per database. */
@@ -16,11 +23,15 @@ export class MysqlDriver implements SchemaDriver {
       password: t.password,
       connectTimeout: this.connectTimeoutMs,
       multipleStatements: false,
+      // A malicious server could ask the client to upload a local file (LOAD DATA LOCAL INFILE).
+      // mysql2 already refuses without a stream factory; drop the capability flag as well.
+      flags: ['-LOCAL_FILES'],
+      infileStreamFactory: undefined,
       supportBigNumbers: true,
       dateStrings: true,
     });
     try {
-      await conn.query('SET SESSION TRANSACTION READ ONLY');
+      await q(conn, 'SET SESSION TRANSACTION READ ONLY');
     } catch {
       // Very old servers lack the syntax; we only ever SELECT anyway.
     }
@@ -30,7 +41,8 @@ export class MysqlDriver implements SchemaDriver {
   async listDatabases(t: Omit<ConnectionTarget, 'database'>): Promise<string[]> {
     const conn = await this.connect(t);
     try {
-      const [rows] = await conn.query<mysql.RowDataPacket[]>(
+      const [rows] = await q(
+        conn,
         'SELECT SCHEMA_NAME AS name FROM information_schema.SCHEMATA ORDER BY SCHEMA_NAME',
       );
       return rows.map((r) => String(r.name)).filter((n) => !SYSTEM_SCHEMAS.has(n.toLowerCase()));
@@ -42,7 +54,8 @@ export class MysqlDriver implements SchemaDriver {
   async introspect(t: ConnectionTarget): Promise<Schema> {
     const conn = await this.connect(t);
     try {
-      const [[exists]] = await conn.query<mysql.RowDataPacket[]>(
+      const [[exists]] = await q(
+        conn,
         'SELECT COUNT(*) AS n FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?',
         [t.database],
       );
@@ -52,7 +65,8 @@ export class MysqlDriver implements SchemaDriver {
         throw err;
       }
 
-      const [tableRows] = await conn.query<mysql.RowDataPacket[]>(
+      const [tableRows] = await q(
+        conn,
         `SELECT TABLE_NAME AS name, TABLE_TYPE AS type, ENGINE AS engine,
                 TABLE_ROWS AS rowCount, TABLE_COMMENT AS comment
            FROM information_schema.TABLES
@@ -60,7 +74,8 @@ export class MysqlDriver implements SchemaDriver {
           ORDER BY TABLE_NAME`,
         [t.database],
       );
-      const [colRows] = await conn.query<mysql.RowDataPacket[]>(
+      const [colRows] = await q(
+        conn,
         `SELECT TABLE_NAME AS tableName, COLUMN_NAME AS name, COLUMN_TYPE AS type,
                 IS_NULLABLE AS nullable, COLUMN_DEFAULT AS dflt, COLUMN_KEY AS colKey,
                 EXTRA AS extra, COLUMN_COMMENT AS comment
@@ -69,7 +84,8 @@ export class MysqlDriver implements SchemaDriver {
           ORDER BY TABLE_NAME, ORDINAL_POSITION`,
         [t.database],
       );
-      const [fkRows] = await conn.query<mysql.RowDataPacket[]>(
+      const [fkRows] = await q(
+        conn,
         `SELECT CONSTRAINT_NAME AS constraintName, TABLE_NAME AS tableName, COLUMN_NAME AS columnName,
                 REFERENCED_TABLE_NAME AS refTable, REFERENCED_COLUMN_NAME AS refColumn
            FROM information_schema.KEY_COLUMN_USAGE
@@ -77,7 +93,8 @@ export class MysqlDriver implements SchemaDriver {
           ORDER BY TABLE_NAME, CONSTRAINT_NAME, ORDINAL_POSITION`,
         [t.database, t.database],
       );
-      const [idxRows] = await conn.query<mysql.RowDataPacket[]>(
+      const [idxRows] = await q(
+        conn,
         `SELECT TABLE_NAME AS tableName, INDEX_NAME AS indexName, NON_UNIQUE AS nonUnique,
                 COLUMN_NAME AS columnName
            FROM information_schema.STATISTICS

@@ -47,6 +47,10 @@ Other ways in:
 
 The Databases view toolbar has buttons to **Rescan .env files**, **Browse databases on a server** and **Add connection**.
 
+## Security
+
+The extension is read-only. It follows Workspace Trust, so it never reads `.env` files in Restricted Mode. It asks before connecting anywhere other than a local development database, and it keeps passwords out of the UI. See [SECURITY.md](SECURITY.md) for details.
+
 ## Settings
 
 | Setting | Default | |
@@ -58,6 +62,7 @@ The Databases view toolbar has buttons to **Rescan .env files**, **Browse databa
 | `dbErd.includeViews` | `false` | Show views by default |
 | `dbErd.largeSchemaThreshold` | `150` | Above this, open in focused mode |
 | `dbErd.connectTimeoutMs` | `5000` | Connection timeout |
+| `dbErd.confirmNonLocal` | `true` | Ask before connecting to non-local / staging / production databases |
 
 ## Development
 
