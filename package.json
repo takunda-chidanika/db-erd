@@ -1,0 +1,182 @@
+{
+  "name": "db-erd",
+  "displayName": "DB ERD",
+  "description": "Visualise a project's database as an interactive ER diagram, using the credentials already in its .env files.",
+  "version": "0.1.0",
+  "publisher": "takunda-chidanika",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/takunda-chidanika/db-erd.git"
+  },
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "erd",
+    "database",
+    "mysql",
+    "mariadb",
+    "schema",
+    "diagram",
+    "dotenv"
+  ],
+  "main": "./dist/extension.js",
+  "activationEvents": [],
+  "contributes": {
+    "commands": [
+      {
+        "command": "dbErd.visualise",
+        "title": "Visualise Database",
+        "category": "DB ERD",
+        "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "dbErd.visualiseFromEnv",
+        "title": "Visualise DB from this .env",
+        "category": "DB ERD"
+      },
+      {
+        "command": "dbErd.switchDatabase",
+        "title": "Switch Database",
+        "category": "DB ERD"
+      },
+      {
+        "command": "dbErd.refresh",
+        "title": "Refresh Diagram",
+        "category": "DB ERD"
+      },
+      {
+        "command": "dbErd.exportSvg",
+        "title": "Export Diagram as SVG",
+        "category": "DB ERD"
+      },
+      {
+        "command": "dbErd.exportPng",
+        "title": "Export Diagram as PNG",
+        "category": "DB ERD"
+      },
+      {
+        "command": "dbErd.forgetManualConnections",
+        "title": "Forget Manually Entered Connections",
+        "category": "DB ERD"
+      }
+    ],
+    "menus": {
+      "explorer/context": [
+        {
+          "command": "dbErd.visualiseFromEnv",
+          "when": "resourceFilename =~ /^\\.env(\\..+)?$/",
+          "group": "navigation@90"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "dbErd.visualiseFromEnv",
+          "when": "false"
+        },
+        {
+          "command": "dbErd.refresh",
+          "when": "dbErd.panelOpen"
+        },
+        {
+          "command": "dbErd.exportSvg",
+          "when": "dbErd.panelOpen"
+        },
+        {
+          "command": "dbErd.exportPng",
+          "when": "dbErd.panelOpen"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "DB ERD",
+      "properties": {
+        "dbErd.envGlobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/.env",
+            "**/.env.*"
+          ],
+          "description": "Glob patterns used to find .env files in the workspace."
+        },
+        "dbErd.excludeGlobs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "**/node_modules/**",
+            "**/vendor/**",
+            "**/.git/**",
+            "**/backups/**",
+            "**/backup/**"
+          ],
+          "description": "Glob patterns excluded from the .env search."
+        },
+        "dbErd.skipEnvSuffixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [
+            "example",
+            "sample",
+            "dist",
+            "template",
+            "bak"
+          ],
+          "description": "`.env.<suffix>` files with these suffixes are skipped (they hold placeholder values)."
+        },
+        "dbErd.inferRelations": {
+          "type": "boolean",
+          "default": true,
+          "description": "Guess relationships from column names (e.g. user_id -> users.id) when no real foreign key exists."
+        },
+        "dbErd.includeViews": {
+          "type": "boolean",
+          "default": false,
+          "description": "Show database views as well as base tables."
+        },
+        "dbErd.largeSchemaThreshold": {
+          "type": "number",
+          "default": 150,
+          "description": "Above this many tables the diagram opens in keys-only mode and asks you to filter."
+        },
+        "dbErd.connectTimeoutMs": {
+          "type": "number",
+          "default": 5000,
+          "description": "Database connection timeout in milliseconds."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit -p . && tsc --noEmit -p webview",
+    "test": "vitest run",
+    "package": "npm run typecheck && node esbuild.mjs --production && vsce package --no-dependencies",
+    "vscode:prepublish": "node esbuild.mjs --production"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "elkjs": "^0.9.3",
+    "mysql2": "^3.11.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.2.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
