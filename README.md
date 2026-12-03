@@ -11,7 +11,7 @@ Built for multi-app workspaces where every app has its own `.env` and its own da
   - `DB_NAME / DB_USER / DB_PASS / DB_PWD` (vanilla PHP)
   - `DATABASE_*`, `MYSQL_*` (Docker)
   - second databases: `LEGACY_DB_HOST`, `DB_REPORTS_DATABASE`, or a bare `ANALYTICS_DATABASE=...`, which inherits the host, user and password from `DB_*` in the same file
-  - `DATABASE_URL=mysql://user:pass@host:3306/db`
+  - `DATABASE_URL=mysql://USER:PASSWORD@HOST:3306/DB`
   - `${VAR}` references
   - `DB_CONNECTION`: non-MySQL engines are listed but greyed out
   - placeholders like `CHANGE_ME` are ignored

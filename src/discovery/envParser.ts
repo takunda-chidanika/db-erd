@@ -10,7 +10,7 @@ import * as dotenv from 'dotenv';
  *   <PREFIX>_DB_HOST / <PREFIX>_DB_NAME ...                    (second DB, prefix form)
  *   DB_<NAME>_HOST / DB_<NAME>_DATABASE ...                    (second DB, infix form)
  *   <PREFIX>_DATABASE=name                                     (bare form, e.g. ANALYTICS_DATABASE)
- *   DATABASE_URL / <PREFIX>_DATABASE_URL = mysql://u:p@h:3306/db
+ *   DATABASE_URL / <PREFIX>_DATABASE_URL = mysql://USER:PASSWORD@HOST:3306/DB
  *   DB_CONNECTION / DB_DRIVER = mysql | mariadb | pgsql | sqlsrv | sqlite
  *
  * A prefixed group that only names a database inherits host/port/user/password/engine

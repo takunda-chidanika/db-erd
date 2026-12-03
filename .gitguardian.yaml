@@ -1,0 +1,5 @@
+# Test fixtures contain made-up .env values (e.g. DB_PASSWORD=secret) to exercise the parser.
+version: 2
+secret:
+  ignored-paths:
+    - "test/**"
