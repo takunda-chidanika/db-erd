@@ -7,3 +7,4 @@
 - Real FKs plus inferred relations from column names (dashed).
 - Search, table checklist, show matches, add related tables, key-columns-only mode.
 - Export SVG and PNG.
+- Follows the VS Code colour theme: tuned light, dark and high-contrast palettes, switching live; exports use the active theme.

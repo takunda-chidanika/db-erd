@@ -15,6 +15,54 @@
   --erd-font: var(--vscode-font-family, system-ui, sans-serif);
   --erd-mono: var(--vscode-editor-font-family, monospace);
 }
+/* Theme palettes. VS Code puts one of these classes on <body> and swaps it live when the
+   user changes colour theme, so the diagram (and any export) always matches the editor. */
+body.vscode-light {
+  --erd-node-bg: #ffffff;
+  --erd-node-border: #c5c9d0;
+  --erd-head-bg: #337ab7;
+  --erd-head-fg: #ffffff;
+  --erd-fg: #1f2328;
+  --erd-muted: #6a737d;
+  --erd-pk: #a86b00;
+  --erd-fk: #0b62c4;
+  --erd-edge: #7d8590;
+  --erd-edge-inferred: #c45a00;
+  --erd-accent: #0969da;
+  --erd-match: #1a7f37;
+  --erd-banner-bg: #ddf4ff;
+  --erd-banner-border: #54aeff;
+}
+body.vscode-dark {
+  --erd-node-bg: var(--vscode-editorWidget-background, #252526);
+  --erd-node-border: #4b4f57;
+  --erd-head-bg: #2b5f8f;
+  --erd-head-fg: #ffffff;
+  --erd-fg: var(--vscode-editor-foreground, #d4d4d4);
+  --erd-muted: #9da5b4;
+  --erd-pk: #e5c07b;
+  --erd-fk: #61afef;
+  --erd-edge: #7f8794;
+  --erd-edge-inferred: #e0913a;
+  --erd-accent: #3794ff;
+  --erd-match: #7ec699;
+  --erd-banner-bg: #0b2a3d;
+  --erd-banner-border: #1f6feb;
+}
+body.vscode-high-contrast, body.vscode-high-contrast-light {
+  --erd-node-bg: var(--vscode-editor-background);
+  --erd-node-border: var(--vscode-contrastBorder, currentColor);
+  --erd-head-bg: var(--vscode-editor-background);
+  --erd-head-fg: var(--vscode-editor-foreground);
+  --erd-fg: var(--vscode-editor-foreground);
+  --erd-muted: var(--vscode-editor-foreground);
+  --erd-edge: var(--vscode-contrastBorder, currentColor);
+  --erd-accent: var(--vscode-contrastActiveBorder, var(--vscode-focusBorder));
+  --erd-banner-bg: var(--vscode-editor-background);
+  --erd-banner-border: var(--vscode-contrastBorder, currentColor);
+}
+body.vscode-high-contrast .node-head, body.vscode-high-contrast-light .node-head { stroke: var(--erd-node-border); }
+
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; padding: 0; overflow: hidden; }
 body { color: var(--vscode-foreground); background: var(--erd-bg); font-family: var(--vscode-font-family); font-size: var(--vscode-font-size, 13px); }
@@ -69,7 +117,7 @@ body { color: var(--vscode-foreground); background: var(--erd-bg); font-family: 
 .canvas.panning svg { cursor: grabbing; }
 .canvas.dragging-node svg .node { cursor: grabbing; }
 .toolbar { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; }
-.banner { position: absolute; left: 10px; right: 320px; top: 10px; padding: 6px 10px; border-radius: 4px; font-size: 12px; background: var(--vscode-inputValidation-infoBackground, #063b49); border: 1px solid var(--vscode-inputValidation-infoBorder, #007acc); }
+.banner { position: absolute; left: 10px; right: 320px; top: 10px; padding: 6px 10px; border-radius: 4px; font-size: 12px; color: var(--erd-fg); background: var(--erd-banner-bg, var(--vscode-inputValidation-infoBackground)); border: 1px solid var(--erd-banner-border, var(--vscode-inputValidation-infoBorder)); }
 .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: color-mix(in srgb, var(--erd-bg) 85%, transparent); font-size: 13px; text-align: center; padding: 20px; }
 .overlay[hidden] { display: none; }
 .overlay.error { color: var(--vscode-errorForeground, #f48771); }

@@ -27,6 +27,7 @@ Built for multi-app workspaces where every app has its own `.env` and its own da
 - **Inferred relations.** For legacy or MyISAM schemas without foreign keys, it guesses `user_id -> users.id`, `category_id -> categories`, `assigned_agent_id -> agents`, `ticket_id -> tbl_tickets`, `parent_id -> self`, and natural keys such as `CustomerCode`. Column types must be compatible. Inferred relations are drawn dashed and can be turned off.
 - **Search and filter.** Search table and column names. Tick tables to show or hide them. **Matches** shows only the search hits. **+Related** adds the tables related to those shown. **Key columns only** hides the rest. Large schemas (over 150 tables) open in a focused mode.
 - **Export SVG / PNG** of the visible diagram.
+- **Light, dark and high-contrast** palettes that follow your VS Code colour theme and switch live. Exports use the active theme.
 
 ## Usage
 
